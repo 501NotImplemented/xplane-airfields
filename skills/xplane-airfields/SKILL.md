@@ -21,7 +21,7 @@ This skill holds no machine-specific paths. It uses placeholders:
 | `<PHOTOS>` | the user's reference photos of airfields, if any |
 | `<VFR_TOOLS>` | VFR landmark pack tools, if any |
 
-Before the first command, read `~/.claude/xplane-airfields.local.md` (on Windows `%USERPROFILE%\.claude\xplane-airfields.local.md`). It is shared with the `xplane-msfs2024-export` skill and has two sections:
+Before the first command, read `~/.claude/xplane-airfields.local.md` (on Windows `%USERPROFILE%\.claude\xplane-airfields.local.md`). It has two sections:
 1. **Paths** — the placeholder table above with real values. Optional placeholders (`<AIRFIELDS_REPO>`, `<PHOTOS>`, `<VFR_TOOLS>`) may be absent; then skip what depends on them.
 2. **Personal rules** — the user's own workflow: answer language, working copies and branch permissions, local tools (e.g. a vision model), other skills to use for specific projects. These override the general rules of this skill.
 
@@ -124,9 +124,6 @@ City landmarks for VFR flying, one pack per region (`<Region>_VFR`), built with 
 - Budget per model: up to 30,000 triangles is fine; 30–100k only for prominent landmarks, simplify first; > 100k — don't add as is: skip it, or, if the user wants it, decimate to budget and ask them to check it in the sim. Check the source polygon count before downloading and warn the user.
 - Draw calls: 1 OBJ per model, 2 at most. Atlas 2048² (≈5 MB VRAM with DXT and mipmaps); 4096 only for landmarks.
 - After every change report the pack check summary: models, triangles, OBJs, VRAM estimate, and what changed.
-
-## Export to MSFS 2024
-Use the `xplane-msfs2024-export` skill. Keep the X-Plane pack the source of truth: validate and export it in WED first.
 
 ## File rules
 - Never overwrite `earth.wed.xml` or `apt.dat` without a backup.

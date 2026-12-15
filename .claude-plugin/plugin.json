@@ -1,7 +1,7 @@
 {
   "name": "xplane-airfields",
-  "version": "1.2.0",
-  "description": "Build X-Plane 12 airfield scenery anywhere in the world: WED, apt.dat, Scenery Gateway, grass runways, custom objects, VFR landmark packs; plus a separate skill for MSFS 2024 export.",
+  "version": "1.3.0",
+  "description": "Build X-Plane 12 airfield scenery anywhere in the world: WED, apt.dat, Scenery Gateway, grass runways, custom objects, VFR landmark packs.",
   "author": {
     "name": "501NotImplemented"
   }
