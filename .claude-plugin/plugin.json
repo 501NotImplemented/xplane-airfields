@@ -1,7 +1,7 @@
 {
   "name": "xplane-airfields",
-  "version": "1.0.0",
-  "description": "Створення сценаріїв аеродромів для X-Plane 12 (WED, apt.dat, Gateway, трав'яні смуги, кастомні об'єкти, VFR, експорт у MSFS 2024).",
+  "version": "1.1.0",
+  "description": "Build X-Plane 12 airfield scenery anywhere in the world: WED, apt.dat, Scenery Gateway, grass runways, custom objects, VFR landmark packs, MSFS 2024 export.",
   "author": {
     "name": "501NotImplemented"
   }

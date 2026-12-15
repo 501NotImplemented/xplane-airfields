@@ -1,179 +1,166 @@
 ---
 name: "xplane-airfields"
-description: "Створення й робота над сценаріями аеродромів для X-Plane 12 (українських і будь-яких інших, зокрема для Scenery Gateway): apt.dat 1200, WED, Gateway ID, трав'яні смуги з розміткою Laminar, кастомні об'єкти з фото, UA_Airfields_Library, утиліта xpua_tex, VFR-пакети з 3D Warehouse, експорт у MSFS 2024."
+description: "Build and maintain X-Plane 12 airfield scenery anywhere in the world, including Scenery Gateway submissions: apt.dat 1200, WED (earth.wed.xml), Gateway IDs, grass runways with Laminar grass_runway markings and lawn_tracks, custom objects from photos (Blender + XPlane2Blender), shared object libraries, VFR landmark packs from 3D Warehouse/Sketchfab, scenery_packs.ini order, and exporting an airfield to MSFS 2024. Use when asked to create, fix, validate or export an X-Plane airfield, draw a grass strip, edit apt.dat or earth.wed.xml, model a tower or hangar, or build a VFR landmark pack."
 ---
 
-# Аеродроми для X-Plane 12 (українські й будь-які інші)
+# X-Plane 12 airfields
 
-Відповідай українською, давай конкретні шляхи та команди. Факти про аеродроми (координати, курси ЗПС, покриття, частоти) бери з джерел (AIP, реєстри ULC/AIP країни, супутник, фото), не з пам'яті; якщо джерела нема — скажи. Скіл універсальний: те саме застосовуй до аеродромів поза Україною (Польща тощо).
+Answer in the user's language. Give concrete paths and commands. Take airfield facts (coordinates, runway headings, surface, frequencies, elevation) from sources — AIP, the national civil aviation registry, satellite imagery, photos — never from memory; if there is no source, say so.
 
-## Новий аеродром з нуля (чек-лист)
-1. **Gateway**: API `gateway.x-plane.com/apiv1/...` з пісочниці недоступний — відкривай сторінку аеродрому в Claude in Chrome і читай текст (назва, датум, висота, чи є пакети, чи заблокований). Обхід мережевих обмежень через Blender/subprocess заборонено.
-2. **Джерела**: AIP / реєстр країни (PL: lotniska.dlapilota.pl, ULC), сайт власника, OurAirports (висота там часто хибна). Курс у реєстрі (напр. «122/302») може бути істинним — звір із супутником; позначення ЗПС = магнітний курс.
-3. **Супутник**: Google Maps у Chrome, режим супутника ~90 м. Торці визначай за реальними знаками (кути «L» тощо): правий клік → у меню перший рядок — точні координати. Контрольна точка з реєстру буває зміщена на десятки метрів — смугу став за знаками і краєм поля, а не за ARP.
-4. **Фото** власника/споттерів — для типу розмітки, кроку знаків, будівель.
-5. **Куди класти**: українські — гілка/worktree у репо (див. нижче). Неукраїнські — НЕ в XPlaneUkrainianAirfields: прямо в `C:\Program Files (x86)\Steam\steamapps\common\X-Plane 12\Custom Scenery\<GatewayID>_Scenery_Pack`. Якщо неясно — спитай.
-6. **Для Gateway — лише бібліотека Laminar** (`Resources\default scenery\*\library.txt`, шлях має бути в секції `PUBLIC`). `ua_af/...` та інші сторонні бібліотеки — лише для пакетів не для Gateway.
-7. Генеруй `Earth nav data\apt.dat` (CRLF) і `earth.wed.xml` (шаблон — невеликий аеродром з репо, напр. `Lviv Region\Uhryniv`), перевір XML (висячі id, дублікати), зроби вид згори з текстурами для самоперевірки, лише потім записуй. Перед перезаписом — `.bak_before_claude`.
+## Local paths and personal settings
+This skill holds no machine-specific paths. It uses placeholders:
 
-## Трав'яна смуга: обов'язковий набір
-- **Розмітка — лише `lib/airport/markings/grass_runway/`** (не Runway_Markers/Rectangular, не власні об'єкти):
-  - `markings.pol` — атлас 2048×1024, ставиться як `WED_DrapedOrthophoto` з `WED_Ring` і 4× `WED_TextureNode` (`s`,`t`). Subtex: цифри 0.0–0.9 × t 0.5–1.0; 0 L R C 0.0–0.4 × 0.0–0.5; **кути порога t 0.3–0.5: 0.4–0.5 «┘» коротке, 0.5–0.6 «┘» довге (правий край), 0.6–0.7 «└» довге (лівий край)**; T 0.4–0.55 × 0.05–0.3; стрілка 0.7–0.75; шеврон 0.75–0.85 × 0.2–0.5; крайова смуга 0.9–0.95 × 0.0–0.2. Тайл кута — квадрат (0.1×0.2 = 204.8 px); вісь t = вздовж смуги всередину, s = поперек вправо від напрямку посадки. Кут «└» у тайлі ≈ (8 px, 34 px) від лівого нижнього кута, «┘» ≈ 0.95 ширини; тайл ~4.5 м → плечі ~4 і ~3 м.
-  - `edge_marker.obj` — draped білий прямокутник 1.53×4 м, довга вісь = вісь Z; **heading = курс ЗПС** (вздовж смуги), центр на лінії краю. Крок — з фото/знімка. Є `edge_marker.str` для ланцюжка.
-  - `line_solid.lin`, `line_broken_50m/60m.lin` — лінії.
-- **Скошена трава**: `WED_PolygonPlacement` з `lib/airport/ground/terrain_FX/lawn_tracks/area_2.pol` (є area_1/3, single_*.obj, spot_*.obj, strip_*.lin) у групі «Terrain FX», контур = смуга, **heading = курс ЗПС**. Приклад — Radekhiv.
-- Приклади в Custom Scenery: `EDXL Barssel` (edge_marker), `Drohobych_Scenery_Pack` (markings.pol), `XEP000D_Scenery_Pack` (Oleszyce — повний набір).
+| Placeholder | Meaning |
+|---|---|
+| `<XP12>` | X-Plane 12 installation folder (contains `Custom Scenery`, `Resources`) |
+| `<WED>` | WorldEditor executable (`WED.exe`) |
+| `<XPTOOLS>` | Laminar XPTools folder (DSFTool, etc.) |
+| `<PYTHON>` | Python interpreter used for helper scripts |
+| `<REPOS>` | folder with the user's scenery git repositories |
+| `<AIRFIELDS_REPO>` | the user's main airfield scenery repository, if any |
+| `<PHOTOS>` | the user's reference photos of airfields, if any |
+| `<VFR_TOOLS>` | VFR landmark pack tools, if any |
+| `<MSFS2024>`, `<MSFS_SDK>`, `<MSFS_REPO>` | MSFS 2024 install, its SDK, and the MSFS export repository |
 
-## WED: запуск і безпечна правка
-- `WED.exe` портативний: `D:\Downloads\Games\X-Plane\X-Plane 12\Utilities\WED\WED.exe`. Запуск — через Blender MCP: `subprocess.Popen([exe], cwd=..., creationflags=0x8|0x200)`; якщо Blender закритий — відкрий його через computer use (`Blender 5.3`), MCP-сервер піднімається сам. Керувати вікном WED computer use не може (його немає в «Пуск») — вибір пакета, Validate, Export робить користувач, поки WED не закріплено в «Пуск».
-- Перед записом `earth.wed.xml`: `tasklist /v /fi "IMAGENAME eq WED.exe"` — заголовок вікна показує відкритий пакет. Якщо відкритий цей пакет — попроси закрити (без збереження) і чекай циклом по tasklist; mtime файлу порівнюй з останнім своїм записом.
+Before the first command, read `~/.claude/xplane-airfields.local.md` (on Windows `%USERPROFILE%\.claude\xplane-airfields.local.md`). It has two sections:
+1. **Paths** — the placeholder table above with real values. Optional placeholders (`<AIRFIELDS_REPO>`, `<PHOTOS>`, `<VFR_TOOLS>`, `<MSFS_*>`) may be absent; then skip what depends on them.
+2. **Personal rules** — the user's own workflow: answer language, working copies and branch permissions, local tools (e.g. a vision model), other skills to use for specific projects. These override the general rules of this skill.
 
-## Середовище
-- Репозиторій: `D:\Repository\XPlaneUkrainianAirfields` (є підпапка `Lviv Region`). Робочі копії й посилання — див. розділ нижче.
-- Міські будівлі (VFR-орієнтири) — окремий пакет Lviv_VFR, див. розділ «Lviv_VFR». ТВ-вежа Львова тепер у ньому (окремого пакета «Lviv TV Tower» більше немає).
-- Інструменти: WED 12.4.3, Blender + XPlane2Blender, XPTools/DSFTool у `D:\Downloads\Games\X-Plane\X-Plane 12\Utilities\xptools_win_24-5`.
-- Супутні сценарії: SimHeaven Europe X-World, AutoOrtho; VFR-карти IVAO.
-- Фото для референсу: `D:\Documents\My Pictures\Avia\spotters.net.ua` (файли за кодом аеродрому, напр. Цунів = UKLF).
-- Пріоритет: UKLL/Львів; також Житомир, Цунів (кастомна вишка).
-- Для X-Plane-плагінів і datarefs використовуй MCP «X-Plane Plugin Dev Knowledge Base»; для моделей — Blender MCP.
+If the file is missing, find the paths you need (look in the usual Steam / Laminar locations first) or ask the user, then create it with both sections. Write new local paths and personal rules only there, never into this skill.
 
-## Робочі копії та посилання з Custom Scenery
-Кожен пакет, над яким ідуть роботи, живе в git, а X-Plane бачить його через junction (`mklink /J`) з Custom Scenery. Експорт з WED і Blender одразу пише в репозиторій — `sync` для таких пакетів не потрібен.
+## New airfield from scratch (checklist)
+1. **Gateway**: check whether the airfield is already on the X-Plane Scenery Gateway (`gateway.x-plane.com`) — name, datum, elevation, existing packs, locked or not. If the API is blocked in your environment, open the airport page in a browser and read its text. Don't work around network restrictions.
+2. **Sources**: the country's AIP / airfield registry (e.g. Poland: lotniska.dlapilota.pl, ULC), the owner's site, OurAirports (its elevation is often wrong). A registry heading (e.g. "122/302") may be true, not magnetic — check against imagery; the runway designator is the magnetic heading.
+3. **Satellite**: Google Maps satellite view at ~90 m. Find thresholds by the real markings (the "L" corner marks, etc.): right-click → the first menu line is the exact coordinate. The registry reference point can be off by tens of metres — place the runway by its markings and the field edge, not by the ARP.
+4. **Photos** from the owner/spotters — for marking type, marker spacing, buildings.
+5. **Where to put it**: if the user keeps airfields in a git repository (`<AIRFIELDS_REPO>`), use a branch/worktree there (see "Working copies"). Otherwise straight into `<XP12>\Custom Scenery\<GatewayID>_Scenery_Pack`. If unclear, ask.
+6. **For the Gateway — Laminar library only** (`<XP12>\Resources\default scenery\*\library.txt`; the path must be in a `PUBLIC` section). Third-party libraries only for packs that won't go to the Gateway.
+7. Generate `Earth nav data\apt.dat` (CRLF) and `earth.wed.xml` (use a small existing airfield as a template), check the XML (dangling ids, duplicates), render a textured top view for self-checking, and only then write. Before overwriting, back up as `*.bak_before_claude`.
 
-| Custom Scenery | Робоча копія (git worktree) | Гілка |
-|---|---|---|
-| `UA_Airfields_Library` | `D:\Repository\XPlaneUkrainianAirfields\UA_Airfields_Library` | `master` |
-| `Jagellon_Scenery_Pack` | `D:\Repository\XPlaneUkrainianAirfields-jagellon\Lviv Region\UK61 Jagellon` | `jagellon-custom-pack` |
-| `Drohobych_Scenery_Pack` | `D:\Repository\XPlaneUkrainianAirfields-drohobych\Lviv Region\Drohobych` | `drohobych-custom-pack` |
-| `Kopanky_Scenery_Pack` | `D:\Repository\XPlaneUkrainianAirfields-kopanky\Ivano-Frankivsk Region\Kopanky` | `kopanky-custom-pack` |
+## Grass runway: required set
+- **Markings — only `lib/airport/markings/grass_runway/`** (not Runway_Markers/Rectangular, not custom objects):
+  - `markings.pol` — a 2048×1024 atlas, placed as `WED_DrapedOrthophoto` with a `WED_Ring` and 4× `WED_TextureNode` (`s`,`t`). Subtextures: digits 0.0–0.9 × t 0.5–1.0; 0 L R C 0.0–0.4 × 0.0–0.5; **threshold corners at t 0.3–0.5: 0.4–0.5 "┘" short, 0.5–0.6 "┘" long (right edge), 0.6–0.7 "└" long (left edge)**; T 0.4–0.55 × 0.05–0.3; arrow 0.7–0.75; chevron 0.75–0.85 × 0.2–0.5; edge stripe 0.9–0.95 × 0.0–0.2. A corner tile is square (0.1×0.2 = 204.8 px); the t axis runs along the runway inwards, s across it to the right of the landing direction. The "└" corner sits ≈ (8 px, 34 px) from the tile's lower-left, "┘" at ≈ 0.95 of the width; a tile of ~4.5 m gives legs of ~4 and ~3 m.
+  - `edge_marker.obj` — a draped white 1.53×4 m rectangle, long axis = Z; **heading = runway heading** (along the runway), centred on the edge line. Spacing from photos/imagery. `edge_marker.str` places a chain.
+  - `line_solid.lin`, `line_broken_50m/60m.lin` — lines.
+- **Mown grass**: `WED_PolygonPlacement` with `lib/airport/ground/terrain_FX/lawn_tracks/area_2.pol` (also area_1/3, single_*.obj, spot_*.obj, strip_*.lin) in a "Terrain FX" group, outline = runway, **heading = runway heading**.
+- Gateway examples to copy from: `EDXL Barssel` (edge_marker), `XEP000D` (Oleszyce — full set).
 
-- Основна копія `D:\Repository\XPlaneUkrainianAirfields` завжди на `master`, бо з неї X-Plane бере бібліотеку. Не перемикай її на інші гілки.
-- Новий аеродром: `git branch <код>-custom-pack master` → `xpua_tex.py sync <пакет> --dest "<Регіон>/<Назва>" --branch … --delete` (перший коміт поверх версії з Gateway) → `git worktree add D:\Repository\XPlaneUkrainianAirfields-<код> <гілка>` → скопіюй у робочу копію ігноровані файли (bak, zip, validation) → звір кожен файл з пакетом (порівнюй без урахування CRLF/LF: git на Windows перетворює кінці рядків) → перенеси стару теку в `X-Plane 12\Custom Scenery_backup\<ім'я>_<дата>` → `mklink /J`. Перед цим WED і X-Plane мають бути закриті.
-- Робочий .blend аеродрому лежить у `_src`, бо він закомічений. `_blender` залишається лише для превью.
-- Службові файли (`_blender/`, `_to_delete/`, `*.bak.xml`, `*.bak_before_claude`, zip, validation_report.txt) ігноруються локально через `.git/info/exclude`.
-- Після змін бібліотеки чи `_tools` у `master` запусти `xpua_tex.py update-branches --push`: команда підтягне `master` в усі `*-custom-pack`. Копії з незакоміченими змінами вона пропускає, а при конфлікті скасовує злиття.
-- Git на пристрої запускай через subprocess з Blender MCP. Довгі операції (push) запускай через `Popen` з логом у %TEMP%, бо MCP чекає відповіді лише ~140 с. Видалення гілок на GitHub і force-push система блокує: дай користувачу команду з `git -C D:\Repository\XPlaneUkrainianAirfields …`.
+## WED: launching and safe editing
+- Launch `<WED>` yourself if your tools allow it; WED's own UI (pick pack, Validate, Export) is usually done by the user.
+- Before writing `earth.wed.xml`: `tasklist /v /fi "IMAGENAME eq WED.exe"` — the window title shows the open pack. If this pack is open, ask the user to close it (without saving) and wait in a loop on tasklist; compare the file's mtime with your last write.
 
-## apt.dat 1200 (специфікація developer.x-plane.com)
-- Підтримується X-Plane 12.00+ та WED 2.5+. Файл: рядок `I`, рядок версії, блоки аеродромів, наприкінці `99`.
-- Рядок 1 (заголовок): `1 <висота ft> 0 0 <ID до 7 символів, великі літери> <назва до 40 символів>`.
-- Рядок 100 (ЗПС): ширина м, покриття, узбіччя, гладкість 0–1, осьові вогні, крайові вогні, знаки відстані; далі для кожного торця: номер (з провідним нулем), lat/lon з 8 знаками, зміщений поріг, overrun, маркування, вогні підходу, TDZ, REIL.
-- Покриття: 1 асфальт, 2 бетон, 3 трава, 4 ґрунт, 5 гравій, 14 сніг/лід, 15 прозоре; XP12-відтінки асфальту 20–38, бетону 50–57.
-- Інші коди: 14 точка огляду, 18 маяк, 19 вітроуказчик, 21 PAPI/VASI, 110/120/130 покриття/лінії/межа, 1050–1056 частоти 8.33 кГц, 1200–1206 мережа руління, 1300/1301 стоянки, 1302 метадані.
-- 1302 метадані: у таблиці ключів `icao_id`/`faa_id`/`iata_id`, у прикладах `icao_code`/`city`/`country`/`datum_lat`/`datum_lon` — специфікація непослідовна; орієнтуйся на те, що пише сам WED 12.4.3.
+## Editing earth.wed.xml directly
+- Only while WED is closed (ask the user); write with an mtime check.
+- Keep CRLF; child references are `<child id="x"/>`; after editing, validate the XML and look for dangling ids.
+- The texture direction of a draped polygon (.pol) = the polygon's heading in WED (V axis).
+- Tower viewpoint: `WED_TowerViewpoint` in the tower cab, height ≈ eye level.
+- Afterwards remind the user to run Validate → Export in WED.
 
-## Ідентифікатори Gateway
-- Аеродроми з кодом ICAO: шаблон `U[KP][0-9A-Z]{2}` (UKLL, UKLF…).
-- Без ICAO: тимчасові Gateway-ID на кшталт `XUK[0-9A-Z]+` (траплявся `XUK005R`). Перед створенням нового — перевір, чи аеродром уже є на X-Plane Scenery Gateway, щоб не дублювати.
+## apt.dat 1200 (spec: developer.x-plane.com)
+- Supported by X-Plane 12.00+ and WED 2.5+. File: `I` line, version line, airport blocks, `99` at the end.
+- Row 1 (header): `1 <elevation ft> 0 0 <ID up to 7 chars, upper case> <name up to 40 chars>`.
+- Row 100 (runway): width m, surface, shoulder, smoothness 0–1, centreline lights, edge lights, distance signs; then for each end: number (with leading zero), lat/lon to 8 decimals, displaced threshold, overrun, markings, approach lights, TDZ, REIL.
+- Surface: 1 asphalt, 2 concrete, 3 grass, 4 dirt, 5 gravel, 14 snow/ice, 15 transparent; XP12 asphalt shades 20–38, concrete 50–57.
+- Other codes: 14 viewpoint, 18 beacon, 19 windsock, 21 PAPI/VASI, 110/120/130 pavement/lines/boundary, 1050–1056 8.33 kHz frequencies, 1200–1206 taxi network, 1300/1301 parking, 1302 metadata.
+- 1302 metadata: the key table lists `icao_id`/`faa_id`/`iata_id`, the examples use `icao_code`/`city`/`country`/`datum_lat`/`datum_lon` — the spec is inconsistent; follow what WED itself writes.
 
-## Порядок у scenery_packs.ini
-Зверху вниз: кастомні аеродроми (включно з цим репо) → бібліотеки / SimHeaven X-World → оверлеї → ортофото/AutoOrtho → меш. Якщо аеродром «провалюється» або перекритий автогеном — спершу перевір порядок і exclusion-зони в WED.
+## Gateway IDs
+- Airfields with an ICAO code use it.
+- Without one, the Gateway assigns a temporary ID (`X` + country prefix + serial, e.g. `XUK005R`, `XEP000D`). Before creating a new airport, check the Gateway so you don't duplicate one.
 
-## Типові проблеми
-- **WED падає при відкритті**: часто пошкоджений `earth.wed.xml`. Відновити з резервної копії (WED зберігає `earth.wed.bak.xml`) або з git/резерву через `robocopy <backup> <target> /E`. Перед будь-яким відновленням — копія поточного стану.
-- **Багатоповерхівки на летовищі (напр. Зубра)**: автоген SimHeaven/OSM — додай exclusion для об'єктів/фасадів у межах аеродрому в WED.
-- **Перевірка перед експортом**: WED → Validate; виправити всі помилки, а не лише попередження, особливо мережу руління й назви ЗПС.
+## scenery_packs.ini order
+Top to bottom: custom airports → libraries / SimHeaven X-World → overlays → orthophotos / AutoOrtho → mesh. If an airfield "sinks" or is covered by autogen, check the order and the exclusion zones in WED first.
 
-## Загальні правила
-- Завжди пропонуй оптимізації процесу (інструменти, автоматизація, економія токенів). Не виводь великі дампи (списки граней, UV) у розмову — рахуй на місці й повертай підсумок; превью роби лише коли потрібно.
-- Користувач не запускає утиліти сам — їх запускаєш ти (Python на пристрої: `C:\Python314\python.exe`, з `PYTHONIOENCODING=utf-8`; з Blender MCP — через subprocess).
+## Common problems
+- **WED crashes on open**: often a damaged `earth.wed.xml`. Restore from `earth.wed.bak.xml` (WED keeps it) or from git/backup (`robocopy <backup> <target> /E`). Copy the current state before any restore.
+- **Apartment blocks on the field**: SimHeaven/OSM autogen — add exclusions for objects/facades within the airfield in WED.
+- **Before export**: WED → Validate; fix all errors, not just warnings, especially the taxi network and runway names.
 
-## Кастомні об'єкти (вишка, ангари, будівлі)
-- **Фото спершу аналізує локальна модель**: `xpua_tex.py vision <фото|тека> --task inventory|facade|inscriptions --start` (LM Studio на ПК, `qwen/qwen3-vl-32b`, 12–37 с на фото). Мені повертається лише JSON. Для відбору кадрів з теки — `inventory`, для фасаду — `facade`, для написів — `inscriptions`; вузьке питання — `--prompt`. Великі теки проганяй через `Popen` з `--out` у %TEMP% і читай підсумок, а не весь JSONL. Масовий прогін тек — лише коли користувач працює над цим аеродромом.
-- **Запасний варіант**: якщо локальна модель не впоралася (дрібні деталі, пропорції, суперечливі або порожні відповіді), відкривай фото сам через Read. Перед тим явно скажи, який саме кадр і чому. Користувач погодився на такий запасний варіант, окремо питати не треба.
-- Координати з `vision` (bbox_px, facade_corners_px) приблизні: для `rectify` кути уточнюй через `pick`, розміри перевіряй за масштабом.
-- Після роботи вивантаж модель із пам'яті відеокарти: `lms unload qwen/qwen3-vl-32b`.
-- Модель у Blender → експорт OBJ8 через XPlane2Blender → у папку `objects` пакета → розставити в WED.
-- Розміри й пропорції бери з фото spotters.net.ua, панорам, супутника; масштаб звір з відомими речами (двері 2,0 м, довжина ЗПС). Чого бракує — не вигадуй: скажи, якого ракурсу/фото не вистачає, бажано зі скриншотом; невідомі стіни лишай нейтральними.
-- Написи копіюй з фото; ніколи не Comic Sans і не вигадані шрифти. Якщо напис на фото нечитабельний — без напису.
-- Перед роботою шукай локальні файли (фото, старі моделі), потім уже мережу. Капчі/блоки сайтів — одразу кажи користувачу.
-- Показуй нумеровані превью (`xb.preview(...)` у `_blender\_prev_*.png`; скриншот вікна Blender буває застарілим).
-- Внутрішні об'єкти з префіксом `0int_` (малюються першими, за прозорими вікнами). Після змін геометрії запускай `xb.facecheck(колекція)`.
+## General rules
+- Suggest process improvements (tools, automation, token savings). Don't dump large data (face lists, UVs) into the conversation — compute in place and return a summary; render previews only when needed.
+- Run helper tools yourself rather than asking the user to (`<PYTHON>`, with `PYTHONIOENCODING=utf-8`).
+- For X-Plane plugins and datarefs use an X-Plane developer knowledge base if one is connected; for models, Blender (MCP if available).
 
-## Lviv_VFR (будівлі з 3D Warehouse для VFR)
-- Кілька пакетів, одні інструменти: `D:\Repository\Lviv_VFR\tools` + змінна `VFR_PROJECT` (без неї — Lviv_VFR). Пакет: `D:\Repository\<Назва>_VFR` з `source\project.json` (назва, префікс бібліотеки, `manual_defaults`, `extra_placements`). Є: Lviv_VFR (копія в Custom Scenery), Zakarpattia_VFR (Ужгород + область; junction), Ivano-Frankivsk_VFR (область; junction). Межу області для відсіву бери з OSM (relation `ISO3166-2`=`UA-NN`, приклад — `Lviv_VFR\source\w3d\ifr_filter.py`), а не з bbox: bbox захоплює сусідні області й країни. Усі `*_VFR` тримай у `scenery_packs.ini` разом, вище simHeaven; порядок у файлі може змінити зовнішній сортувальник — перевіряй. Новий регіон: `w3d_scan.py` за містами й вулицями з OSM → звіт користувачу → лише після «так» завантаження й генерація.
-- Репозиторій `D:\Repository\Lviv_VFR` (не git), пакет `package\Lviv_VFR`, README там. `Custom Scenery\Lviv_VFR` — **копія, не junction**: після змін копіюй нові/змінені `objects\*`, `library.txt` і `Earth nav data\*.dsf`; `earth.wed.xml` у Custom Scenery новіший за репозиторний (правки користувача) — не перезаписуй.
-- Конвеєр: `tools\w3d_scan.py` (пошук у 3D Warehouse за назвами вулиць/міст з OSM, звіт нового відносно `manifest.json`) → GLB у `source\glb\<slug>.glb` + запис у `manifest.json` → `glb2xpobj.py` у Blender **headless** (`blender -b --factory-startup --python <скрипт з convert_all(only=[...])>`; відкритий у користувача Blender не чіпай) → `osm_colours.py` (кольори з OSM, потім переконвертуй ці моделі) → `gen_dsf.py <DSFTool.exe>` (DSF + `library.txt`, вилучення OSM-будинків під моделлю) → `tools\check_pack.py` → синхронізація в Custom Scenery.
-- Джерела моделей: лише конкретні реальні будівлі — 3D Warehouse (з геоприв'язкою) і поштучно Sketchfab (Skeiron тощо) з дозволеною ліцензією. Не пропонуй OSM-генерацію, загальні бібліотеки X-Plane чи власні моделі «на заповнення» — це вже дає simHeaven. Пам'ятники й скульптури додавай; їм у `manifest.json` став `"paint": {"note": ...}` без кольорів, щоб `osm_colours.py` не перефарбовував їх як будинки.
-- Ручні правки — лише в `source\overrides.json` (`lat`/`lon`/`heading`, `skip`, `keep`) та `manifest.json`; DSF і `placements.json` генеруються. Моделі без джерела (ТВ-вежа) — `EXTRA_PLACEMENTS` у `gen_dsf.py`.
-- Спільна точка в кількох моделей (спільний origin SketchUp) — не біда: після центрування за геометрією вони розходяться (Ужгород: 73 моделі в 10 точках → усі на місцях). Перевір, скільки різних позицій вийшло в `placements.json`; не додавай без ручних координат лише моделі без адрес, що й після центрування лишились в одній точці.
-- Рельєф у моделі: «пам'ятник» чи «замок» буває разом із пагорбом/газоном (Мукачево: пам'ятник = трав'яний пагорб 1,4×1,3 км). Після конвертації шукай `size_m` > 250 м у не-стадіонів і не-кварталів; такий рельєф або вирізай, або пропусти модель (`skip`). `drop_ground` прибирає лише пласкі підкладки до 1,5 м.
-- Кілька версій одного орієнтира (3 ратуші Івано-Франківська): конвертуй усі, порівняй атласи (кроп поруч) і `tex` — бери фото фасадів і менше трикутників, а не однотонні матеріали чи текстури з підписом автора. Грубі «коробки» на цілий квартал (≈12 трикутників, без текстур, що накладаються) — `skip`.
-- Дублікати одного орієнтира з різними габаритами `gen_dsf.py` не відсікає (лише < 6 м і схожий footprint) — для кожного замку/храму лиши одну, кращу (текстури, а не білий SketchUp), іншу — `skip`.
-- Будівля на схилі (мури, бастіони нижче подвір'я): конвертер ставить на рельєф найнижчу точку, і модель висить. Став `"ground_z": 0` (рівень подвір'я в одиницях моделі) у `manifest.json`.
-- Мости: нуль моделі зазвичай = рівень води, а найнижча точка — настил або опори; став `"ground_z": 0`, інакше настил ляже на воду. Важкі дрібниці (ліхтарі по 20 тис. трикутників) часто відпадають на очищенні геометрії, а перила й стовпчики децимуй `simplify.ratio` (Тужилівський міст: 131 тис. → 13,7 тис. при 0.35).
-- Новому пакету одразу генеруй і проєкт WED: `gen_wed.py` (з тим самим `VFR_PROJECT`), інакше у WED пакет «порожній». Перед записом `earth.wed.xml` переконайся, що в WED він не відкритий, або попроси закрити без збереження.
+## Custom objects (tower, hangars, buildings)
+- Look for local files first (`<PHOTOS>`, old models), then the web. Report captchas/site blocks to the user right away.
+- Photo analysis — a local vision model is optional:
+  - If the local file names one (e.g. LM Studio with a VLM), let it inventory photo folders and return JSON to save tokens; open single photos yourself only when it fails (small details, proportions, empty or contradictory answers) — say which frame and why. Unload the model from VRAM afterwards.
+  - If there is none, don't install or start one unasked. Read the photos yourself, but pick frames first (by file names, EXIF, thumbnails or a contact sheet) and open only the ones you need, not whole folders.
+- Model in Blender → export OBJ8 with XPlane2Blender → into the pack's `objects` folder → place in WED.
+- Take sizes and proportions from photos, panoramas, imagery; check scale against known things (door 2.0 m, runway length). Don't invent what's missing: say which angle/photo you lack, ideally with a screenshot; leave unknown walls neutral.
+- Copy lettering from photos; never Comic Sans or invented fonts. If lettering is unreadable, leave it out.
+- Show numbered previews (rendered images; a Blender window screenshot can be stale).
+- Interior objects get a `0int_` prefix (drawn first, behind transparent windows).
+- Normal maps follow X-Plane NORMAL_METALNESS (R/G slope, B metalness, A gloss); keep oversaturated pixels < 3% or walls look noisy instead of embossed.
+- XPlane2Blender writes coordinates from the world origin and drops hand-placed lights: shift VT and restore `LIGHT_*` after export. Axes: Blender (x,y,z) → OBJ (x, z, −y).
+- Reusable objects (sheds, masts, .fac fences, paving .pol, signs) belong in a shared library pack, not the airfield pack; library.txt edits must keep the file's line endings.
 
-### Текстури: пласких поверхонь бути не повинно
-- `glb2xpobj.py` пакує все в один `atlas.png`. Повторювані текстури (черепиця, цегла, гонт) **ніколи не усереднюються в колір**: до 32 повторів на вісь — попередньо розмножені в атласі; більше — повтор розтягується до 32; якщо фото довелося б розтягнути > 4×, воно отримує власний OBJ з тайловою текстурою (не більше 1 на модель).
-- Грані без текстури (колір SketchUp або `paint`) отримують процедурну деталь (штукатурка / черепиця / пласкі дахи), тоновану кольором грані, box-проєкцією; плаский колір лишається лише для груп < 1 м² (рами, дрібниці).
-- Розміри повтору рахуються окремо по осях (вузькі текстури не стискаються в 2–3 px); мінімум 16 px на повтор до пакування атласу.
-- Після конвертації: `placements.json` → `tex` (tris, obj_files, atlas_px, repeat_atlas з px_per_repeat і stretch, flat_colour_m2, detail_m2). Перевір `check_pack.py`; спірні моделі — подивись атлас (кроп, не весь 2048²) і скриншот із сима.
+## Working copies and Custom Scenery junctions
+If the user keeps packs in git, each pack in progress lives in a git worktree and X-Plane sees it through a junction (`mklink /J`) from Custom Scenery, so WED and Blender exports land in the repository directly. The user's list of junctions, branches and branch permissions is in the local file.
+- The main checkout stays on its default branch if X-Plane loads a shared library from it — don't switch it.
+- New airfield: branch `<code>-custom-pack` from the default branch → commit the Gateway version first → `git worktree add <REPOS>\<repo>-<code> <branch>` → copy ignored files (backups, zips, validation) into the worktree → compare every file with the pack (ignore CRLF/LF differences) → move the old folder to `<XP12>\Custom Scenery_backup\<name>_<date>` → `mklink /J`. WED and X-Plane must be closed first.
+- Service files (`_blender/`, `_to_delete/`, `*.bak.xml`, `*.bak_before_claude`, zips, validation_report.txt) are ignored locally via `.git/info/exclude`.
+- Run long git operations (push) in the background with a log. Force-push and deleting remote branches only with explicit permission.
 
-### Полігони та вплив на симулятор
-- Бюджет на модель: до 30 000 трикутників — норма; 30–100 тис. — лише помітні орієнтири, спершу `simplify` у `manifest.json`; > 100 тис. — не додавати як є: або пропусти (LPNU_MB1 ~10 млн), або, якщо користувач хоче будівлю, децимуй через `simplify.ratio` до бюджету (багатоповерхівка в Ужгороді: 115 тис. → 33 тис. при 0.25) і попроси глянути в симі. Кількість полігонів джерела дивись до завантаження (`polys` у 3D Warehouse API) і попереджай користувача.
-- Draw calls: 1 OBJ на модель, максимум 2. Атлас 2048² (≈5 МБ відеопам'яті з DXT і mipmaps); 4096 — лише для орієнтирів через `"atlas": 4096` у manifest.
-- Щоразу після змін повідом підсумок `check_pack.py`: моделі, трикутники пакета, OBJ, оцінку відеопам'яті, і що з цього змінилось.
+## VFR landmark packs (3D Warehouse / Sketchfab)
+City landmarks for VFR flying, one pack per region (`<Region>_VFR`), built with `<VFR_TOOLS>` if the user has them.
+- **Model sources**: only specific real buildings — 3D Warehouse (geo-referenced) and individual Sketchfab models with a permissive licence. Don't propose OSM generation, generic X-Plane libraries or filler models — SimHeaven already covers that. Add monuments and sculptures, but don't recolour them as buildings.
+- Filter by the region's real boundary from OSM (relation with `ISO3166-2`), not by a bbox — a bbox catches neighbouring regions and countries.
+- New region: scan → report to the user → download and generate only after a "yes".
+- Pipeline: scan 3D Warehouse by OSM street/city names → GLB → convert to OBJ8 in Blender **headless** (`blender -b --factory-startup --python <script>`; don't touch the user's open Blender) → colours from OSM → generate DSF + `library.txt` and exclude OSM buildings under each model → pack check → sync to Custom Scenery. Generate a WED project for every new pack, or WED shows it empty.
+- Keep all `*_VFR` packs together in `scenery_packs.ini`, above SimHeaven; an external sorter may reorder the file — check.
+- Manual edits only in override/manifest files; generated DSF and placement files are never edited by hand.
+- Several models sharing one origin (a common SketchUp origin) is fine — after centring on geometry they spread out. Check how many distinct positions you got; drop only unaddressed models that still share one point.
+- Terrain inside a model: a "monument" or "castle" can come with its hill or lawn (once a 1.4×1.3 km grass hill). After conversion look for sizes > 250 m on anything that isn't a stadium or a block; cut the terrain out or skip the model.
+- Several versions of one landmark: convert all, compare atlases side by side, keep the one with façade photos and fewer triangles, not flat colours or textures with the author's signature. Crude block-sized boxes (≈12 triangles, overlapping textures) — skip. Duplicates with different footprints are not caught automatically — keep one per landmark.
+- Buildings on a slope or bridges: the converter puts the lowest point on the terrain, so walls hang or a deck lies on the water. Set the ground level explicitly (courtyard level / deck level). Heavy small parts (20k-triangle lamps) usually drop out on cleanup; decimate railings.
 
-## Утиліта xpua_tex (`D:\Repository\XPlaneUkrainianAirfields\_tools\xpua_tex`, у `master`)
-Використовуй її замість написання разових скриптів; нові повторювані кроки додавай туди ж. README поруч.
-- Спільні `xpobj.py` (генератор OBJ8: `Mesh`, `write_obj8`) і `preview.py` (рендер OBJ8 через bpy) лежать тут. У `_src` бібліотеки й аеродромів замість них стоять шими з тими ж іменами, які через realpath шукають `_tools/xpua_tex` вище по теках. Шими не редагуй: правки вноси в `_tools`, потім `update-branches`.
-- `xpua_tex.py pick` + `rectify` — фасад з фото по 4 кутах у рівну текстуру (ширина/висота в м, `--ppm`, `--into атлас --at x,y`). Фото з перспективою не класти в атлас «як є» — вікна поїдуть навскіс, під дахом лишиться карниз.
-- `normal` — normal map X-Plane NORMAL_METALNESS (R/G нахил, B метал, A глянець); `--strength` 0.2–0.25 штукатурка, 0.35 цегла/бруківка, 0.45 профлист; `--keep` для згенерованих ділянок.
-- `siding` (вагонка/профлист, типово 0,2 м, обходить вікна/двері), `metaltile` (металочерепиця).
-- `check` — normal map: пересичених < 3%, інакше стіни шумлять замість рельєфу. Запускай після будь-якої зміни текстур.
-- `objshift` — зсув VT і повернення `LIGHT_*` (XPlane2Blender пише координати від світового нуля й губить ручне світло). Осі: Blender (x,y,z) → OBJ (x, z, −y).
-- `vision` — аналіз фото локальною VLM через LM Studio (`--task inventory|facade|inscriptions` або `--prompt`, `--model`/`XPUA_VISION_MODEL`, `--start` піднімає сервер і модель, `--out` JSONL). Координати 0–1000 переводить у `*_px`.
-- `sync` — пакет з Custom Scenery → коміт у гілку без checkout (`--dest`, `--branch`, `-m`, `--trailer`, `--extra файл::шлях`, `--dry-run`, `--push`).
-- `xpua_blender.py` (в Blender: `sys.path.insert(0, тека); import xpua_blender as xb`): `xb.set_shift(колекція, dx,dy,dz)` один раз → `xb.export(колекція)` (експорт + зсув + світло + збереження .blend), `xb.facecheck`, `xb.uv_regions(об'єкт, w, h)` (прямокутники стін і px/м), `xb.preview`.
+### Textures: no flat surfaces
+- Repeating textures (tiles, brick, shingles) are **never averaged into a colour**: up to 32 repeats per axis are pre-tiled in the atlas; more — stretch to 32; if a photo would be stretched > 4×, it gets its own OBJ with a tiling texture (at most 1 per model).
+- Untextured faces (SketchUp colour) get procedural detail (plaster / roof tiles / flat roofs) tinted with the face colour, box-projected; flat colour only for groups < 1 m².
+- Repeat sizes are computed per axis; at least 16 px per repeat.
+- Check doubtful models by an atlas crop (not the whole 2048²) and a sim screenshot.
 
-## Правка earth.wed.xml напряму
-- Лише коли WED закритий (питай користувача); пиши з контролем mtime.
-- Зберігай CRLF; посилання на дочірні об'єкти — `<child id="x"/>`; після правки валідуй XML і висячі id.
-- Напрям текстури draped-полігона (.pol) = heading полігона в WED (вісь V).
-- Точка tower: `WED_TowerViewpoint` у кабіні вишки, висота ≈ рівень очей.
-- Після правки — нагадай користувачу зробити Validate → Export у WED, потім `sync`.
+### Polygons and sim impact
+- Budget per model: up to 30,000 triangles is fine; 30–100k only for prominent landmarks, simplify first; > 100k — don't add as is: skip it, or, if the user wants it, decimate to budget and ask them to check it in the sim. Check the source polygon count before downloading and warn the user.
+- Draw calls: 1 OBJ per model, 2 at most. Atlas 2048² (≈5 MB VRAM with DXT and mipmaps); 4096 only for landmarks.
+- After every change report the pack check summary: models, triangles, OBJs, VRAM estimate, and what changed.
 
-## UA_Airfields_Library
-- Повторно вживані об'єкти (будки, щогли, паркани .fac, бруківка .pol, знаки) — у `UA_Airfields_Library` (Custom Scenery і репозиторій), а не в пакеті аеродрому; шляхи `ua_af/<категорія>/<ім'я>`, текстури в `objects/_tex` або поруч. library.txt дописувати, зберігаючи кінці рядків (репо CRLF, Custom Scenery LF). 3D_people_library не використовувати.
+## Export to MSFS 2024
+X-Plane stays the source of truth: edit in WED/Blender and regenerate the MSFS package each time, never edit it by hand. There is no ready apt.dat → MSFS converter, so use a script (keep it in `<MSFS_REPO>\_tools` and extend it rather than writing one-off scripts).
 
-## Експорт у MSFS 2024
-X-Plane лишається джерелом правди: правки робимо в WED/Blender, MSFS-пакет щоразу генеруємо з них заново, а не правимо вручну. Готового конвертера apt.dat → MSFS немає, тож працюємо власним скриптом.
+**Environment (check before the first export, don't guess):**
+- `<MSFS2024>` and `<MSFS_SDK>`; if `MSFS2024_SDK` is set, use it. After an SDK update check `version.txt`.
+- XML schema: `<MSFS_SDK>\Tools\bin\bglcomp.xsd`. Validate generated airport/scenery XML against it (lxml) before running fspackagetool.
+- Build: `"<MSFS_SDK>\Tools\bin\fspackagetool.exe" "<project.xml>" -rebuild`. It starts part of the sim, so it needs MSFS 2024 installed; with the Steam version `steam.exe` must be running, or it silently builds nothing. Build in the background with a log (~1.5 min) and check `_PackageInt\_RPTErrors.xml` and the .bgl files in `Packages`. fspackagetool and its helper `FlightSimulator2024.exe` stay running after the build — that's normal; never kill `FlightSimulator2024.exe` yourself, it may be the user's sim. The package is in `<project>\Packages\<name>`.
+- Community: take the path from `InstalledPackagesPath` in `UserCfg.opt` (Steam: `%APPDATA%\Microsoft Flight Simulator 2024\`; MS Store: `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\`). If not found, ask. Copy the package into Community (`robocopy /MIR`), don't point the build output there.
+- Models: Blender add-on `io_scene_gltf2_msfs_2024` from `<MSFS_SDK>\Tools\Blender\addons`. It targets Blender 3.x LTS: if the main Blender is newer, use a separate portable Blender 3.6 for MSFS. Don't enable the MSFS 2020 and 2024 add-ons together. Export `.gltf`, not `.glb`.
 
-**Середовище (перевір перед першим експортом, не вгадуй):**
-- MSFS 2024 (Steam): `C:\Program Files (x86)\Steam\steamapps\common\MSFS2024`. SDK 1.6.9: `C:\MSFS 2024 SDK`. Якщо змінна `MSFS2024_SDK` задана — бери її, інакше цей шлях. Після оновлення SDK звір `version.txt`.
-- Схема XML для перевірки: `C:\MSFS 2024 SDK\Tools\bin\bglcomp.xsd`. Згенерований airport/scenery XML валідуй за нею (lxml) ще до запуску fspackagetool.
-- Blender MCP не використовуй для довгих пошуків по дисках: він вішає Blender, а ним може користуватися інша сесія. Для пошуку файлів — `device_list_dir`.
-- Збірка: `"%MSFS2024_SDK%\Tools\bin\fspackagetool.exe" "<project.xml>" -rebuild`. Інструмент запускає частину симулятора, тож без встановленого MSFS 2024 він не збере пакет. MSFS стоїть зі Steam: перед збіркою перевір (tasklist), що `steam.exe` запущений, бо без нього fspackagetool мовчки нічого не збирає. Збирай у фоні (Popen з логом, ~1,5 хв) і дивись на `_PackageInt\_RPTErrors.xml` та .bgl у `Packages`: після збірки fspackagetool і його службовий FlightSimulator2024.exe не закриваються, це нормально. Процеси FlightSimulator2024.exe сам не вбивай — це може бути симулятор користувача. Готовий пакет лежить у `<проєкт>\Packages\<ім'я>`.
-- Community: шлях бери з `InstalledPackagesPath` в `UserCfg.opt` (Steam: `%APPDATA%\Microsoft Flight Simulator 2024\`; MS Store: `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache\`). Файл не знайшовся — спитай. Пакет у Community копіюй (robocopy /MIR), а не вказуй туди вихід збірки.
-- Моделі: Blender-плагін `io_scene_gltf2_msfs_2024` з `[SDK]\Tools\Blender\addons`. Він офіційно розрахований на Blender 3.x LTS: якщо основний Blender новіший, використовуй окремий portable Blender 3.6 саме для MSFS. Плагіни MSFS 2020 і 2024 одночасно не вмикай. Експортуй у `.gltf`, а не `.glb`.
+**Structure:**
+- Everything MSFS lives in its own git repository (`<MSFS_REPO>`), one project per airfield; nothing MSFS-related goes into the X-Plane repository, which is only read (apt.dat, DSF, .blend, textures). A `_template` project (created in Dev Mode / Project Editor — the SDK has no `Samples` folder) is copied for each airfield; don't delete or hand-edit it.
+- Build output is not committed: ignore `Packages/`, `PackagesMetadata/`, `_PackageInt/`, `_PackageCache/`, `*.xml.user`, build logs.
 
-**Структура:**
-- Усе, що стосується MSFS, живе в окремому git-репозиторії `D:\Repository\MSFSUkrainianAirfields`, по одному проєкту на аеродром (`ua-airfields-<код>\`). У репозиторій X-Plane нічого для MSFS не пиши: з нього лише читаємо apt.dat, DSF, .blend і текстури. Заготовка — `_template` (створена в Dev Mode/Project Editor, бо теки `Samples` у SDK немає): Custom-пакет SCENERY з однією BGL-групою `Scene`, ModelLib додамо разом з об'єктами. `_template` не видаляй і не прав вручну: з нього конвертер робить кожен проєкт. Проєкт аеродрому — `ua-airfields-<ident>`, пакет — `uaairfields-airport-<ident>`. Перший готовий: Цунів `ua-airfields-ukhk`, встановлений у Community.
-- Вихід збірки не комітиться: у `.gitignore` є `Packages/`, `PackagesMetadata/`, `_PackageInt/`, `_PackageCache/`, `*.xml.user`, `_build.log`.
-- Конвертер: `D:\Repository\MSFSUkrainianAirfields\_tools\xpua_msfs.py` (README поруч). Готові команди: `airport "<Earth nav data\apt.dat>" [--ident]` (копія `_template` + airport XML + перевірка за bglcomp.xsd + звіт), `build <проєкт>`, `install <проєкт>` (Community з UserCfg.opt). Ще не зроблені: `objects` (розстановка з DSF) та `xpua_tex.py msfs` (текстури) — дописуй їх у ті самі файли, разових скриптів не пиши. Python-частину (генерація XML) можна запускати й у своєму робочому середовищі з копією apt.dat і схеми, а результат записувати на пристрій; `build`/`install` — лише на пристрої через subprocess з Blender MCP.
+**apt.dat 1200 → airport XML (`<FSData version="9.0">`, other versions don't parse):**
+- Row 1 → `<Airport ident name lat lon alt>`. `ident` must be 3–4 characters; Gateway IDs like `XUK005R` don't fit. Ask the user once for a 4-character ident and record it in an ident map (`xplane_id,msfs_ident,msfs_elev_ft,replace`) in `<MSFS_REPO>`; don't invent one.
+- Before the first export, check whether MSFS already has the airfield under another code or elevation — e.g. the Little Navmap database `%APPDATA%\ABarthel\little_navmap_db\little_navmap_msfs24.sqlite` (tables `airport`, `runway`, `runway_end`; search by coordinates and name, not just code; open read-only). If it does, use the MSFS code and elevation with `replace=1`. Exporting under your own code shows two airports in one place; a different elevation sinks the terrain under the runway.
+- 100 → `<Runway>`: centre, heading and length from the two ends along the great circle, width in metres. Surface: 1 and 20–38 → ASPHALT, 2 and 50–57 → CONCRETE, 3 → GRASS, 4 → DIRT, 5 → GRAVEL, 14 → SNOW. Displaced threshold → `<OffsetThreshold>`, overrun → `<Overrun>`/`<BlastPad>`.
+- 110 → `<Aprons><Apron>` with `<Vertex>`; flatten Béziers to polylines with ≤ 2 m steps.
+- 1201/1202/1204 → `<TaxiwayPoint>` / `<TaxiwayPath>` (+ `<TaxiName>`), 1300 → `<TaxiwayParking>`. Order in the XML: Point → Parking → TaxiName → Path; `index` unique within 0–3999.
+- 14 → `<Tower>`, 1050–1056 → `<Com>`, 21 → `<Vasi>` (inside `<Runway>`), 19 → `<Windsock>`, 18 → `<Beacon>`; take attributes from the schema; list whatever didn't carry over in the report.
+- `replace=1` adds `<DeleteAirport>` (taxiways, runways, aprons, parking, frequencies, tower, markings, signs) so the stock MSFS airport is replaced by ours.
+- MSFS has no equivalent of 130 (boundary) or `1302 flatten`; parking names don't carry over, only numbers. Without 1201/1202 in apt.dat AI/ATC has no routes to parking.
 
-**apt.dat 1200 → airport XML (`<FSData version="9.0">`, інші версії не парсяться):**
-- Рядок 1 → `<Airport ident name lat lon alt>`. `ident` має бути 3–4 символи: `UKLL`/`UKLF` лишаються як є, а Gateway-ID на кшталт `XUK005R` не підходять. Для них один раз спитай користувача про 4-символьний ident і запиши у `D:\Repository\MSFSUkrainianAirfields\ident_map.csv`; сам не вигадуй.
-- Перед першим експортом аеродрому перевір, чи він уже є в MSFS під іншим кодом або з іншою висотою. Джерело — база Little Navmap `C:\Users\nervo\AppData\Roaming\ABarthel\little_navmap_db\little_navmap_msfs24.sqlite` (таблиці `airport`, `runway`, `runway_end`; шукай за координатами та назвою, а не лише за кодом), читай через sqlite3 у режимі ro. Приклад: Цунів — у X-Plane UKGC 900 ft, у MSFS UKHK 964.5 ft. Тоді в ident_map (`xplane_id,msfs_ident,msfs_elev_ft,replace`) пиши код MSFS, висоту MSFS і `replace=1`. ident_map має пріоритет над `1302 icao_code`. Якщо експортувати під своїм кодом, MSFS покаже два аеродроми в одному місці, а користувач потрапить на стандартний з автогеном; при іншій висоті рельєф під ЗПС провалиться.
-- 100 → `<Runway>`: центр, курс і довжину рахуй з двох торців по великому колу, ширина в метрах. Покриття: 1 і 20–38 → ASPHALT, 2 і 50–57 → CONCRETE, 3 → GRASS, 4 → DIRT, 5 → GRAVEL, 14 → SNOW. Зміщений поріг → `<OffsetThreshold>`, overrun → `<Overrun>`/`<BlastPad>`.
-- 110 → `<Aprons><Apron>` з `<Vertex>`; безьє розгортай у ламану з кроком ≤ 2 м.
-- 1201/1202/1204 → `<TaxiwayPoint>` / `<TaxiwayPath>` (+ `<TaxiName>`), 1300 → `<TaxiwayParking>`. Порядок у XML саме такий: Point → Parking → TaxiName → Path; `index` унікальні в межах 0–3999.
-- 14 → `<Tower>`, 1050–1056 → `<Com>`. 21 → `<Vasi>` (у `<Runway>`), 19 → `<Windsock>`, 18 → `<Beacon>` (ці елементи є в bglcomp.xsd); атрибути бери зі схеми; чого не вдалося перенести — у звіт.
-- `replace=1` у ident_map додає `<DeleteAirport>` (руління, ЗПС, перони, стоянки, частоти, вишка, розмітка, знаки) — стандартний аеродром MSFS замінюється нашим.
-- У MSFS немає відповідників для 130 (межа аеродрому) і `1302 flatten`; назви стоянок не переносяться, лише номери. Без 1201/1202 у apt.dat AI/ATC не матимуть маршрутів до стоянок.
+**Objects:**
+- Placement from DSF: `DSFTool --dsf2text` → `OBJECT_DEF` + `OBJECT <idx> <lon> <lat> <heading>` (lon first). Height from the .blend or OBJ.
+- Export each custom OBJ from the same .blend with the MSFS add-on into a ModelLib group; place with `<SceneryObject>` + `<LibraryObject name=…>`. Check model axes: XPlane2Blender shifts to the world origin, the MSFS exporter doesn't.
+- Materials: the X-Plane normal map (R/G slope, B metal, A gloss) doesn't work in MSFS directly — generate a separate normal and a comp texture (occlusion/roughness/metallic) from the same source.
+- References to third-party X-Plane libraries (`lib/…`, SimHeaven, shared libraries) don't carry over: replace with MSFS objects or skip, and list them for the user. Facades (.fac) and draped .pol don't convert automatically: .pol → `<Apron>`/`<ProjectedMesh>` with a material, .fac → a model or skip, also in the report.
+- Remove autogen and photogrammetry inside the airfield with `excludeBuildingAround` on `<Runway>` and exclusion polygons/rectangles in the Scenery Editor.
 
-**Об'єкти:**
-- Розстановку бери з DSF: `DSFTool --dsf2text` → `OBJECT_DEF` + `OBJECT <idx> <lon> <lat> <heading>` (спершу lon, потім lat). Висоту бери з .blend або з OBJ.
-- Кожен власний OBJ експортуй з того самого .blend плагіном MSFS у ModelLib-групу; розстановка — `<SceneryObject>` + `<LibraryObject name=… >`. Осі моделі звір з `objshift`: XPlane2Blender зсуває до світового нуля, а MSFS-експорт — ні.
-- Матеріали: normal map X-Plane (R/G нахил, B метал, A глянець) у MSFS напряму не годиться. Генеруй окремі normal і comp-текстуру (occlusion/roughness/metallic) з того ж джерела новою командою `xpua_tex.py msfs` і перевіряй `check`.
-- Посилання на чужі X-Plane-бібліотеки (`lib/…`, SimHeaven, UA_Airfields_Library з чужими моделями) не переносяться: заміни на об'єкти MSFS або пропусти, а список дай користувачу. Фасади (.fac) і draped .pol автоматично не конвертуються: .pol → `<Apron>`/`<ProjectedMesh>` з матеріалом, .fac → модель або пропуск, теж у звіт.
-- Автоген і фотограметрію в межах аеродрому прибирай через `excludeBuildingAround` на `<Runway>` та полігони/прямокутники виключення в Scenery Editor.
+**Workflow:** WED Validate → Export → airport XML + objects → build → open the airport in Dev Mode / Scenery Editor and check runways, taxiways and object heights → install. Show fspackagetool errors as they are (the first ERROR lines, not the whole log). End with a short report: what carried over, what was skipped and why.
 
-**Порядок роботи:** WED Validate → Export → `xpua_msfs.py airport` + `objects` → `build` → відкрити аеродром у Dev Mode / Scenery Editor і перевірити ЗПС, руління й висоти об'єктів → `install`. Помилки fspackagetool показуй як є: перші рядки з ERROR, а не весь лог. Наприкінці дай короткий звіт: що перенесено, що пропущено і чому.
-
-## Правила роботи з файлами
-- Ніколи не перезаписуй `earth.wed.xml` чи `apt.dat` без резервної копії.
-- Не зберігай робочі файли в папках з фото (`D:\Documents\My Pictures\Avia\...`); робочі — в пакеті (`_blender`, `_src`) або в репозиторії.
-- Зміни комітити в git з описом, який аеродром і що змінено. У робочій копії зазвичай є незакомічена робота користувача — не перемикай гілки і не додавай чужі файли; коміть через `xpua_tex.py sync` або тимчасовий index (GIT_INDEX_FILE + commit-tree).
-- Гілки: бібліотека, `_tools` і Цунів уже в `master`. Кожен аеродром у роботі має свою гілку `<код>-custom-pack` від `master` у своїй робочій копії. Зміни бібліотеки й `_tools` коміть одразу в `master` (основна копія), а потім `update-branches`. Користувач дозволив зливати готові гілки в `master` самостійно. MSFS-проєкти — у своєму репозиторії `MSFSUkrainianAirfields` (без `Packages/`, `PackagesMetadata/`, `_PackageInt/`, `_PackageCache/`, `*.xml.user`). Force-push лише з явного дозволу. PR створює користувач (gh на пристрої немає) — давай compare-посилання.
+## File rules
+- Never overwrite `earth.wed.xml` or `apt.dat` without a backup.
+- Don't keep work files in photo folders (`<PHOTOS>`); work files go in the pack (`_blender`, `_src`) or the repository.
+- Commit changes to git with a message naming the airfield and what changed. The working copy often holds the user's uncommitted work — don't switch branches or stage files that aren't yours.
+- Force-push only with explicit permission. If `gh` isn't available, give the user a compare link for the PR.
