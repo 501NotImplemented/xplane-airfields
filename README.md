@@ -1,6 +1,6 @@
 # xplane-airfields
 
-A Claude skill (packaged as a Claude Code plugin) for building X-Plane 12 airfield scenery anywhere in the world. Formerly `xplane-ukrainian-airfields`.
+A Claude skill (packaged as a Claude Code plugin) for building X-Plane 12 airfield scenery anywhere in the world.
 
 - `apt.dat` 1200 and WED (`earth.wed.xml`): new airfields from AIP/registry data and satellite imagery, safe direct edits, validation
 - Scenery Gateway submissions: Gateway IDs, Laminar-library-only rules
